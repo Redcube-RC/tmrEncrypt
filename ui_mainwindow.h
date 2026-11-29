@@ -1,7 +1,7 @@
 /********************************************************************************
 ** Form generated from reading UI file 'mainwindow.ui'
 **
-** Created by: Qt User Interface Compiler version 6.10.2
+** Created by: Qt User Interface Compiler version 6.11.1
 **
 ** WARNING! All changes made in this file will be lost when recompiling UI file!
 ********************************************************************************/
@@ -17,8 +17,8 @@
 #include <QtWidgets/QMainWindow>
 #include <QtWidgets/QProgressBar>
 #include <QtWidgets/QPushButton>
-#include <QtWidgets/QStatusBar>
 #include <QtWidgets/QTextEdit>
+#include <QtWidgets/QToolButton>
 #include <QtWidgets/QWidget>
 
 QT_BEGIN_NAMESPACE
@@ -54,13 +54,13 @@ public:
     QLabel *labelgggg;
     QLabel *labeldefine;
     QComboBox *algo;
-    QStatusBar *statusbar;
+    QToolButton *toolButton;
 
     void setupUi(QMainWindow *MainWindow)
     {
         if (MainWindow->objectName().isEmpty())
             MainWindow->setObjectName("MainWindow");
-        MainWindow->resize(657, 600);
+        MainWindow->resize(670, 600);
         centralwidget = new QWidget(MainWindow);
         centralwidget->setObjectName("centralwidget");
         lggen = new QPushButton(centralwidget);
@@ -95,16 +95,16 @@ public:
         enCopy->setGeometry(QRect(490, 80, 75, 23));
         labeltmr3 = new QLabel(centralwidget);
         labeltmr3->setObjectName("labeltmr3");
-        labeltmr3->setGeometry(QRect(500, 200, 171, 16));
+        labeltmr3->setGeometry(QRect(500, 210, 171, 16));
         label_2 = new QLabel(centralwidget);
         label_2->setObjectName("label_2");
         label_2->setGeometry(QRect(500, 160, 71, 16));
         labeltmr2 = new QLabel(centralwidget);
         labeltmr2->setObjectName("labeltmr2");
-        labeltmr2->setGeometry(QRect(500, 200, 141, 16));
+        labeltmr2->setGeometry(QRect(500, 210, 141, 16));
         keyEdit = new QLineEdit(centralwidget);
         keyEdit->setObjectName("keyEdit");
-        keyEdit->setGeometry(QRect(500, 220, 113, 21));
+        keyEdit->setGeometry(QRect(500, 230, 113, 21));
         progressBar = new QProgressBar(centralwidget);
         progressBar->setObjectName("progressBar");
         progressBar->setGeometry(QRect(490, 560, 171, 23));
@@ -148,11 +148,11 @@ public:
         algo->addItem(QString());
         algo->addItem(QString());
         algo->setObjectName("algo");
-        algo->setGeometry(QRect(500, 180, 69, 22));
+        algo->setGeometry(QRect(500, 180, 71, 22));
+        toolButton = new QToolButton(centralwidget);
+        toolButton->setObjectName("toolButton");
+        toolButton->setGeometry(QRect(580, 180, 81, 21));
         MainWindow->setCentralWidget(centralwidget);
-        statusbar = new QStatusBar(MainWindow);
-        statusbar->setObjectName("statusbar");
-        MainWindow->setStatusBar(statusbar);
 
         retranslateUi(MainWindow);
 
@@ -164,6 +164,14 @@ public:
         MainWindow->setWindowTitle(QCoreApplication::translate("MainWindow", "\351\253\230\346\235\276\347\201\257\346\226\207\346\234\254\345\212\240\345\257\206\345\231\2505.0", nullptr));
         lggen->setText(QCoreApplication::translate("MainWindow", "\347\201\265\346\204\237\350\217\207\345\212\240\345\257\206\346\263\225\342\206\223", nullptr));
         ggggen->setText(QCoreApplication::translate("MainWindow", "\345\222\225\345\222\225\345\230\216\345\230\216\345\212\240\345\257\206\346\263\225\342\206\223", nullptr));
+        enEdit->setHtml(QCoreApplication::translate("MainWindow", "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n"
+"<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\n"
+"p, li { white-space: pre-wrap; }\n"
+"hr { height: 1px; border-width: 0; }\n"
+"li.unchecked::marker { content: \"\\2610\"; }\n"
+"li.checked::marker { content: \"\\2612\"; }\n"
+"</style></head><body style=\" font-family:'Microsoft YaHei UI'; font-size:9pt; font-weight:400; font-style:normal;\">\n"
+"<p style=\"-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><br /></p></body></html>", nullptr));
         deEdit->setHtml(QCoreApplication::translate("MainWindow", "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n"
 "<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\n"
 "p, li { white-space: pre-wrap; }\n"
@@ -189,6 +197,7 @@ public:
         algo->setItemText(2, QCoreApplication::translate("MainWindow", "tmr3", nullptr));
         algo->setItemText(3, QCoreApplication::translate("MainWindow", "tmr2", nullptr));
 
+        toolButton->setText(QString());
     } // retranslateUi
 
 };

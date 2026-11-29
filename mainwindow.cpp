@@ -22,11 +22,17 @@
 #include <QClipboard>
 #include <QLineEdit>
 #include <QRadioButton>
-#include <QMEssageBox>
+#include <QMessageBox>
+#include <QStyle>
 
 #include "aes.h"
 
 using namespace std;
+
+// 解密失败统一提示：非法密文一律中止，不再继续往下解码
+static void decryptFailed(QWidget* parent) {
+    QMessageBox::critical(parent, "解密失败", "密文格式非法或已损坏，解密已中止");
+}
 
 void MainWindow::setEnabled(bool key3){
     ui->labeltmr2->setVisible(!key3);
@@ -57,15 +63,22 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->enDelete, SIGNAL(clicked()), this, SLOT(enDelete_clicked()));
     connect(ui->enCopy, SIGNAL(clicked()), this, SLOT(enCopy_clicked()));
     connect(ui->exchange, SIGNAL(clicked()), this, SLOT(exchange_clicked()));
-    connect(ui->algo, SIGNAL(currentIndexChanged()), this, SLOT(on_algo_currentIndexChanged(int index)));
+    connect(ui->toolButton, SIGNAL(clicked()), this, SLOT(toolButton_clicked()));
 
     ui->progressBar->hide();
     ui->labeltmr2->hide();
+
+    ui->enEdit->setPlaceholderText("请输入明文");
+    ui->deEdit->setPlaceholderText("请输入密文");
+
+    ui->toolButton->setIcon(QApplication::style()->standardIcon(QStyle::SP_TitleBarContextHelpButton));
+    ui->toolButton->setText("有何不同");
+	ui->toolButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+
 }
 
 
-void MainWindow::on_algo_currentIndexChanged(int index)
-{
+void MainWindow::on_algo_currentIndexChanged(int index) {
     index = ui->algo->currentIndex();
     if (index == 0 || index == 1){
         define = true;
@@ -77,6 +90,22 @@ void MainWindow::on_algo_currentIndexChanged(int index)
         define = false;
         setEnabled(false);
     }
+}
+
+void MainWindow::toolButton_clicked() {
+    QMessageBox::information(this, "加密方法有何不同？",
+        "          加密速度      安全性\n"
+        "tmr2   ★★★★★    ★☆☆☆☆\n"
+        "tmr3   ★☆☆☆☆    ★★★★☆\n"
+        "tmr4   ★★★☆☆    ★★★★★\n"
+        "tmr5   ★★★★☆    ★★★★★\n"
+        "\n"
+        "警告：使用tmr2时，请勿使用同一密钥对明文连续加密两次（即加密->交换->加密），除非你想让你的密文非常容易被破解。\n"
+        "\n"
+        "提示：使用tmr5时，受到加密方法的影响，只有当明文长度为8的整数倍时密文长度的效率最大。如果明文长度不是8的整数倍，密"
+        "文长度理论上会与长度向上取到8的整数倍时的明文加密出来的密文一样（即明文长度为1、2、5、8等时密文长度相当）。当明文字符"
+        "Unicode大于等于U+10000时，它按两个字符计算。所以，在某些时候，tmr5生成的密文会出奇的长，如果您介意，请换用tmr4进行加密。"
+    );
 }
 
 MainWindow::~MainWindow()
@@ -264,16 +293,26 @@ void MainWindow::de_2() {
     bool InputCorrect = true;
     if (input.find("灵") != string::npos || input.find("感") != string::npos || input.find("菇") != string::npos ||
         input.find("擦") != string::npos || input.find("刮") != string::npos || input.find("哩") != string::npos) {
-        if (input.length() % 6 != 0) InputCorrect = false;
+        if (input.length() % 6 != 0) {
+            decryptFailed(this);
+            return;
+        }
         else {
             vector<string> de(input.length() / 6);
             for (int i = 0; i < input.length() / 6; i++) {
                 de[i] = input.substr(6 * i, 6);
-                if (lgg(de[i]) == -1) InputCorrect = false;
+                if (lgg(de[i]) == -1) {
+                    decryptFailed(this);
+                    return;
+                }
             }
             for (int i = 0; i < input.length() / 6; ) {
                 if (lgg(de[i]) >= 32) {
                     i++;
+                    if (i + 8 > (long)de.size()) {
+                        decryptFailed(this);
+                        return;
+                    }
                     uint32_t result = 0, index = 7;
                     for (int j = i; j <= i + 7; j++) {
                         if (index >= 4) result += awa(lgg(de[j])-key[index-4]) * pow16[index];
@@ -289,6 +328,10 @@ void MainWindow::de_2() {
 
                 }
                 else {
+                    if (i + 4 > (long)de.size()) {
+                        decryptFailed(this);
+                        return;
+                    }
                     uint32_t result = 0, index = 3;
                     for (int j = i; j <= i + 3; j++) {
                         result += awa(lgg(de[j])-key[index]) * pow16[index];
@@ -305,14 +348,24 @@ void MainWindow::de_2() {
         }
     }
     else if (input.find("咕") != string::npos || input.find("嘎") != string::npos) {
-        if (input.length() % 12 != 0) InputCorrect = false;
+        if (input.length() % 12 != 0) {
+            decryptFailed(this);
+            return;
+        }
         else {
             vector<string> de(input.length() / 12);
             for (int i = 0; i < input.length() / 12; i++) {
                 de[i] = input.substr(12 * i, 12);
-                if (gggg(de[i]) == -1) InputCorrect = false;
+                if (gggg(de[i]) == -1) {
+                    decryptFailed(this);
+                    return;
+                }
             }
             for (int i = 0; i < input.length() / 12; ) {
+                if (i + 4 > (long)de.size()) {
+                    decryptFailed(this);
+                    return;
+                }
                 uint32_t result = 0, index = 3;
                 for (int j = i; j <= i + 3; j++) {
                     result += awa(gggg(de[j])-key[index]) * pow16[index];
@@ -321,6 +374,10 @@ void MainWindow::de_2() {
                 if (result >= 12256 && result <= 12271) {
                     result = 0, index = 7;
                     i += 4;
+                    if (i + 8 > (long)de.size()) {
+                        decryptFailed(this);
+                        return;
+                    }
                     for (int j = i; j <= i + 7; j++) {
                         if (index >= 4) result += awa(gggg(de[j])-key[index-4]) * pow16[index];
                         else result += awa(gggg(de[j])-key[index]) * pow16[index];
@@ -347,6 +404,11 @@ void MainWindow::de_3() {
     string key = MainWindow::key_translater_3();
     string done;
     string inputCache = (ui->deEdit->toPlainText()).toUtf8().constData();
+    // 合法性检查：密文按 3 字节切分，长度必须是 3 的整数倍且不为 0
+    if (inputCache.size() == 0 || inputCache.size() % 3 != 0) {
+        decryptFailed(this);
+        return;
+    }
     ui->progressBar->setRange(0, inputCache.length() / 3);
     vector<string> inputchar(inputCache.length() / 3);
     vector<int> exchangeList(inputCache.length() / 3);
@@ -375,16 +437,26 @@ void MainWindow::de_3() {
     bool InputCorrect = true;
     if (input.find("灵") != string::npos || input.find("感") != string::npos || input.find("菇") != string::npos ||
         input.find("擦") != string::npos || input.find("刮") != string::npos || input.find("哩") != string::npos) {
-        if (input.length() % 6 != 0) InputCorrect = false;
+        if (input.length() % 6 != 0) {
+            decryptFailed(this);
+            return;
+        }
         else {
             vector<string> de(input.length() / 6);
             for (int i = 0; i < input.length() / 6; i++) {
                 de[i] = input.substr(6 * i, 6);
-                if (lgg(de[i]) == -1) InputCorrect = false;
+                if (lgg(de[i]) == -1) {
+                    decryptFailed(this);
+                    return;
+                }
             }
             for (int i = 0; i < input.length() / 6; ) {
                 if (lgg(de[i]) >= 32) {
                     i++;
+                    if (i + 5 > (long)de.size()) {
+                        decryptFailed(this);
+                        return;
+                    }
                     uint32_t result = ((lgg(de[i]) <= 33) ? 0 : 0x100000), index = 4;
                     for (int j = i; j <= i + 4; j++) {
                         result += lgg(de[j]) * pow16[index];
@@ -399,6 +471,10 @@ void MainWindow::de_3() {
 
                 }
                 else {
+                    if (i + 4 > (long)de.size()) {
+                        decryptFailed(this);
+                        return;
+                    }
                     uint32_t result = 0, index = 3;
                     for (int j = i; j <= i + 3; j++) {
                         result += lgg(de[j]) * pow16[index];
@@ -415,14 +491,24 @@ void MainWindow::de_3() {
         }
     }
     else if (input.find("咕") != string::npos || input.find("嘎") != string::npos) {
-        if (input.length() % 12 != 0) InputCorrect = false;
+        if (input.length() % 12 != 0) {
+            decryptFailed(this);
+            return;
+        }
         else {
             vector<string> de(input.length() / 12);
             for (int i = 0; i < input.length() / 12; i++) {
                 de[i] = input.substr(12 * i, 12);
-                if (gggg(de[i]) == -1) InputCorrect = false;
+                if (gggg(de[i]) == -1) {
+                    decryptFailed(this);
+                    return;
+                }
             }
             for (int i = 0; i < input.length() / 12; ) {
+                if (i + 4 > (long)de.size()) {
+                    decryptFailed(this);
+                    return;
+                }
                 uint32_t result = 0, index = 3;
                 for (int j = i; j <= i + 3; j++) {
                     result += gggg(de[j]) * pow16[index];
@@ -431,6 +517,10 @@ void MainWindow::de_3() {
                 if (result >= 0x2FE0 && result <= 0x2FEF) {
                     result = ((result <= 0x2FE7) ? 0 : 0x100000), index = 4;
                     i += 4;
+                    if (i + 5 > (long)de.size()) {
+                        decryptFailed(this);
+                        return;
+                    }
                     for (int j = i; j <= i + 4; j++) {
                         result += gggg(de[j]) * pow16[index];
                         index--;
@@ -460,6 +550,11 @@ void MainWindow::de_4() {
     u32string u32input = ui->deEdit->toPlainText().toStdU32String();
     if (input.find(en[0]) != string::npos || input.find(en[1]) != string::npos || input.find(en[2]) != string::npos ||
         input.find(en[3]) != string::npos || input.find(en[4]) != string::npos || input.find(en[5]) != string::npos) {
+        // 合法性检查：长度必须是偶数，且至少 2 个半字节（否则交换表长度会算成 0）
+        if (u32input.size() == 0 || u32input.size() % 2 != 0 || u32input.size() / 2 < 2) {
+            decryptFailed(this);
+            return;
+        }
         numCount = u32input.size() / 2;
         vector<int> num(numCount);
         vector<long> exchangeList(numCount);
@@ -469,7 +564,10 @@ void MainWindow::de_4() {
         bool InputCorrect = true;
         for (long i = 0; i < numCount; i++) {
             num[i] = lgg(QString::fromStdU32String(u32input.substr(i * 2, 2)).toStdString());
-            if (num[i] == -1) InputCorrect = false;
+            if (num[i] == -1) {
+                decryptFailed(this);
+                return;
+            }
         }
 
         // 生成交换表
@@ -479,6 +577,10 @@ void MainWindow::de_4() {
             plain_text = string(32 - plain_text.length(), '0') + plain_text;
             string aesResult = aes(plain_text, key);
             int exchangeLength = ceil(log2(static_cast<double>(numCount)) / 4); // 交换表中每个元素的十六进制位数
+            if (exchangeLength < 1 || exchangeLength > 32) {
+                decryptFailed(this);
+                return;
+            }
             for (int j = 0; j <= 32 / exchangeLength && exchangeCount < numCount; j++, exchangeCount++) {
                 exchangeList[exchangeCount] = str_long(aesResult.substr(j * exchangeLength, exchangeLength));
 				ui->progressBar->setValue(exchangeCount);
@@ -513,9 +615,13 @@ void MainWindow::de_4() {
         }
 
         if (InputCorrect) {
-            for (int i = 0; i < numCount; ) {
+            for (long i = 0; i < numCount; ) {
                 if (num[i] >= 32) {
                     i++;
+                    if (i + 5 > numCount) {
+                        decryptFailed(this);
+                        return;
+                    }
                     uint32_t result = ((num[i] <= 32) ? 0 : 0x100000), index = 4;
                     for (int j = i; j <= i + 4; j++) {
                         result += num[j] * pow16[index];
@@ -528,6 +634,10 @@ void MainWindow::de_4() {
 
                 }
                 else {
+                    if (i + 4 > numCount) {
+                        decryptFailed(this);
+                        return;
+                    }
                     uint32_t result = 0, index = 3;
                     for (int j = i; j <= i + 3; j++) {
                         result += num[j] * pow16[index];
@@ -542,6 +652,11 @@ void MainWindow::de_4() {
         }
     }
     else if (input.find(en[6]) != string::npos || input.find(ggggen[6]) != string::npos) {
+        // 合法性检查：4 个字符一组，且至少 2 组
+        if (u32input.size() == 0 || u32input.size() % 4 != 0 || u32input.size() / 4 < 2) {
+            decryptFailed(this);
+            return;
+        }
         numCount = u32input.size() / 4;
         vector<int> num(numCount);
         vector<long> exchangeList(numCount);
@@ -551,7 +666,10 @@ void MainWindow::de_4() {
         bool InputCorrect = true;
         for (long i = 0; i < numCount; i++) {
             num[i] = gggg(QString::fromStdU32String(u32input.substr(i * 4, 4)).toStdString());
-            if (num[i] == -1) InputCorrect = false;
+            if (num[i] == -1) {
+                decryptFailed(this);
+                return;
+            }
         }
 
         // 生成交换表
@@ -561,6 +679,10 @@ void MainWindow::de_4() {
             plain_text = string(32 - plain_text.length(), '0') + plain_text;
             string aesResult = aes(plain_text, key);
             int exchangeLength = ceil(log2(static_cast<double>(numCount)) / 4); // 交换表中每个元素的十六进制位数
+            if (exchangeLength < 1 || exchangeLength > 32) {
+                decryptFailed(this);
+                return;
+            }
             for (int j = 0; j <= 32 / exchangeLength && exchangeCount < numCount; j++, exchangeCount++) {
                 exchangeList[exchangeCount] = str_long(aesResult.substr(j * exchangeLength, exchangeLength));
                 ui->progressBar->setValue(exchangeCount);
@@ -589,7 +711,11 @@ void MainWindow::de_4() {
         for (long i = 0; i < numCount; i++) { num[i] = awa(num[i] - shiftList[i]); }
 
         if (InputCorrect) {
-            for (int i = 0; i < numCount; ) {
+            for (long i = 0; i < numCount; ) {
+                if (i + 4 > numCount) {
+                    decryptFailed(this);
+                    return;
+                }
                 uint32_t result = 0, index = 3;
                 for (int j = i; j <= i + 3; j++) {
                     result += num[j] * pow16[index];
@@ -598,6 +724,10 @@ void MainWindow::de_4() {
                 if (result >= 0x2FE0 && result <= 0x2FEF) {
                     result = ((result <= 0x2FE7) ? 0 : 0x100000), index = 4;
                     i += 4;
+                    if (i + 5 > numCount) {
+                        decryptFailed(this);
+                        return;
+                    }
                     for (int j = i; j <= i + 4; j++) {
                         result += num[j] * pow16[index];
                         index--;
@@ -626,14 +756,27 @@ void MainWindow::de_5() {
     u32string u32input = ui->deEdit->toPlainText().toStdU32String();
     if (input.find(en[0]) != string::npos || input.find(en[1]) != string::npos || input.find(en[2]) != string::npos ||
         input.find(en[3]) != string::npos || input.find(en[4]) != string::npos || input.find(en[5]) != string::npos) {
+        // 合法性检查：一块 = 64 个字符（32 组 lgg），长度必须是 64 的整数倍
+        if (u32input.size() == 0 || u32input.size() % 64 != 0) {
+            decryptFailed(this);
+            return;
+        }
         ui->progressBar->setRange(0, u32input.size() / 64);
-        for (int i = 0; i < u32input.size() / 64; i++){
+        for (size_t i = 0; i < u32input.size() / 64; i++){
             string aesResult;
             for(int j = 0; j < 32; j++){
                 int num = lgg(QString::fromStdU32String(u32input.substr(i*64+j*2, 2)).toStdString());
+                if (num < 0) {
+                    decryptFailed(this);
+                    return;
+                }
                 aesResult += (num == 0) ? "0" : int_to_chs(num);
             }
             string plain_text = in_aes(aesResult, key);
+            if (plain_text.size() != 32) {
+                decryptFailed(this);
+                return;
+            }
             cout<<plain_text<<endl<<aesResult<<endl;
             for(int j = 0; j < 8; j++){
                 a.push_back(str_long(plain_text.substr(j*4, 4)));
@@ -641,17 +784,34 @@ void MainWindow::de_5() {
             ui->progressBar->setValue(i);
         }
 
-        for (int i = 0; i < u32input.size() / 8; ){
+        // 解密出的整数流按 8 个一组
+        if (a.size() % 8 != 0) {
+            decryptFailed(this);
+            return;
+        }
+        for (size_t i = 0; i < a.size(); ){
             uint32_t result;
             if (a[i] <= 0x2FEF && a[i] >= 0x2FE1){
+                if (i + 1 >= a.size()) {
+                    decryptFailed(this);
+                    return;
+                }
                 result = (a[i] % 16) * 0x10000 + a[i+1];
                 i += 2;
             }else if(a[i] == 0x2FE0){
+                if (i + 1 >= a.size()) {
+                    decryptFailed(this);
+                    return;
+                }
                 result = 0x100000 + a[i+1];
                 i += 2;
             }else{
                 result = a[i];
                 i++;
+            }
+            if (result > 0x10FFFF || (result >= 0xD800 && result <= 0xDFFF)) {
+                decryptFailed(this);
+                return;
             }
             char32_t ch = static_cast<char32_t>(result);
             QString qstr = QString::fromUcs4(&ch, 1);
@@ -659,31 +819,60 @@ void MainWindow::de_5() {
         }
     }
     else if (input.find(en[6]) != string::npos || input.find(ggggen[6]) != string::npos) {
+        // 合法性检查：一块 = 128 个字符（32 组 gggg），长度必须是 128 的整数倍
+        if (u32input.size() == 0 || u32input.size() % 128 != 0) {
+            decryptFailed(this);
+            return;
+        }
         ui->progressBar->setRange(0, u32input.size() / 128);
-        for (int i = 0; i < u32input.size() / 128; i++){
+        for (size_t i = 0; i < u32input.size() / 128; i++){
             string aesResult;
             for(int j = 0; j < 32; j++){
                 int num = gggg(QString::fromStdU32String(u32input.substr(i*128+j*4, 4)).toStdString());
+                if (num < 0) {
+                    decryptFailed(this);
+                    return;
+                }
                 aesResult += (num == 0) ? "0" : int_to_chs(num);
             }
             string plain_text = in_aes(aesResult, key);
+            if (plain_text.size() != 32) {
+                decryptFailed(this);
+                return;
+            }
             for(int j = 0; j < 8; j++){
                 a.push_back(str_long(plain_text.substr(j*4, 4)));
             }
             ui->progressBar->setValue(i);
         }
 
-        for (int i = 0; i < u32input.size() / 16; ){
+        if (a.size() % 8 != 0) {
+            decryptFailed(this);
+            return;
+        }
+        for (size_t i = 0; i < a.size(); ){
             uint32_t result;
             if (a[i] <= 0x2FEF && a[i] >= 0x2FE1){
+                if (i + 1 >= a.size()) {
+                    decryptFailed(this);
+                    return;
+                }
                 result = (a[i] % 16) * 0x10000 + a[i+1];
                 i += 2;
             }else if(a[i] == 0x2FE0){
+                if (i + 1 >= a.size()) {
+                    decryptFailed(this);
+                    return;
+                }
                 result = 0x100000 + a[i+1];
                 i += 2;
             }else{
                 result = a[i];
                 i++;
+            }
+            if (result > 0x10FFFF || (result >= 0xD800 && result <= 0xDFFF)) {
+                decryptFailed(this);
+                return;
             }
             char32_t ch = static_cast<char32_t>(result);
             QString qstr = QString::fromUcs4(&ch, 1);

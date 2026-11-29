@@ -62,6 +62,7 @@ public slots:
     void enDelete_clicked();
     void exchange_clicked();
     void on_algo_currentIndexChanged(int index);
+	void toolButton_clicked();
 
 private slots:
 
